@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Michael Murphy - Director's Cut with Recorder</title>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #f0f0f0; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; }
+        
+        /* UI OVERLAYS */
+        #ui-layer {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            pointer-events: none;
+            display: flex; flex-direction: column;
+            justify-content: center; align-items: center;
+            z-index: 10;
+        }
+
+        #center-panel {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 40px; border-radius: 8px; 
+            text-align: center; color: #333;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.15);
+            pointer-events: auto;
+            border: 1px solid #ddd;
+            max-width: 400px;
+            transition: opacity 0.5s, transform 0.5s;
+        }
+
+        /* RECORD BUTTON */
+        #record-btn {
+            position: absolute; top: 20px; right: 20px;
+            background: rgba(255, 0, 0, 0.8);
+            color: white; padding: 10px 20px; border-radius: 30px;
+            font-weight: bold; font-size: 13px; cursor: pointer;
+            pointer-events: auto; border: 2px solid white;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+            display: flex; align-items: center; gap: 10px;
+            transition: transform 0.1s, background 0.3s;
+            z-index: 100;
+        }
+        #record-btn:hover { background: red; transform: scale(1.05); }
+        #record-btn.recording { background: white; color: red; border-color: red; animation: pulse-border 1s infinite; }
+        
+        @keyframes pulse-border { 0% { box-shadow: 0 0 0 0 rgba(255, 0, 0, 0.7); } 70% { box-shadow: 0 0 0 10px rgba(255, 0, 0, 0); } 100% { box-shadow: 0 0 0 0 rgba(255, 0, 0, 0); } }
+
+        /* HUD CONTROLS */
+        #hud-controls {
+            position: absolute; top: 70px; right: 20px;
+            background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(5px);
+            padding: 15px; border-radius: 8px;
+            color: rgba(255,255,255,0.8); text-align: left;
+            font-size: 12px; display: none; pointer-events: none;
+            opacity: 0; transition: opacity 1s;
+        }
+
+        .hud-key { display: inline-block; background: rgba(255,255,255,0.2); padding: 1px 5px; border-radius: 3px; border: 1px solid rgba(255,255,255,0.3); color: #fff; font-weight: bold;}
+
+        h1 { margin: 0 0 20px 0; font-size: 24px; text-transform: uppercase; letter-spacing: 4px; color: #111; font-weight: 300; border-bottom: 2px solid #000; padding-bottom: 15px; display: inline-block;}
+        p { font-size: 13px; color: #666; margin: 8px 0; line-height: 1.6; }
+
+        /* Drop Zone */
+        #drop-zone {
+            margin-top: 20px; border: 2px dashed #999; padding: 30px;
+            border-radius: 6px; background: #f9f9f9; cursor: pointer; transition: all 0.2s;
+        }
+        #drop-zone:hover { border-color: #e91e63; background: #fff0f5; }
+        #drop-zone p { font-size: 16px; color: #333; font-weight: bold; }
+
+        #crosshair {
+            position: absolute; top: 50%; left: 50%; width: 4px; height: 4px;
+            background: #333; border-radius: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none; z-index: 5; opacity: 0; transition: opacity 1s;
+        }
+
+        #click-prompt {
+            position: absolute; bottom: 30px; width: 100%; text-align: center;
+            font-size: 14px; color: #e91e63; font-weight: bold; letter-spacing: 1px;
+            text-transform: uppercase; display: none; pointer-events: none;
+            text-shadow: 0 2px 4px rgba(255,255,255,0.8);
+        }
+
+        #magnet-msg {
+            position: absolute; bottom: 60px; width: 100%; text-align: center;
+            font-size: 14px; color: #e91e63; font-weight: bold; letter-spacing: 2px;
+            opacity: 0; transition: opacity 0.5s; pointer-events: none;
+        }
+        
+        #skip-btn {
+            position: absolute; bottom: 20px; right: 20px; pointer-events: auto;
+            background: rgba(0,0,0,0.1); padding: 10px 20px; border-radius: 20px;
+            color: #333; font-size: 12px; cursor: pointer; display: none; z-index: 20;
+            transition: background 0.3s;
+        }
+        #skip-btn:hover { background: rgba(233, 30, 99, 0.2); color: #e91e63; }
+    </style>
+</head>
+<body>
+
+<div id="crosshair"></div>
+<div id="magnet-msg">MAGNET LOCKED - PERFECT VIEW</div>
+<div id="click-prompt">Click to Capture Mouse</div>
+<div id="skip-btn">SKIP CINEMATIC</div>
+
+<div id="record-btn">
+    <div style="width:10px; height:10px; background:currentColor; border-radius:50%;"></div>
+    <span id="record-text">REC</span>
+</div>
+
+<div id="hud-controls">
+    <div style="margin-bottom:5px; font-weight:bold; color:#00ffcc; text-transform:uppercase;">Studio Controls</div>
+    <div>Move: <span class="hud-key">W</span> <span class="hud-key">A</span> <span class="hud-key">S</span> <span class="hud-key">D</span></div>
+    <div style="margin-top:4px;">Reset: <span class="hud-key">SPACE</span></div>
+    <div style="margin-top:4px;">Precision: Hold <span class="hud-key">SHIFT</span></div>
+</div>
+
+<div id="ui-layer">
+    <div id="center-panel">
+        <h1>Director's Cut</h1>
+        <div id="drop-zone">
+            <p>DRAG IMAGE HERE</p>
+            <span style="font-size:12px; color:#999;">(or click to browse)</span>
+        </div>
+        <p style="margin-top:20px; font-style:italic;">Tip: Click REC before dragging to film the intro.</p>
+    </div>
+</div>
+
+<input type="file" id="file-input" style="display: none;" accept="image/*">
+
+<script type="module">
+    import * as THREE from 'https://unpkg.com/three@0.126.1/build/three.module.js';
+
+    // --- CONFIGURATION ---
+    const COLS = 120; 
+    const ROWS = 120;
+    const VIEW_DISTANCE = 450; 
+    const SPREAD_DEPTH = 1500; 
+
+    // --- SETUP SCENE ---
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xf0f0f0); 
+    scene.fog = new THREE.Fog(0xf0f0f0, 200, 3000); 
+
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 1, 5000);
+    camera.rotation.order = 'YXZ'; 
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true; 
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    document.body.appendChild(renderer.domElement);
+
+    // --- LIGHTING ---
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0xffffff, 0.8);
+    hemiLight.position.set(0, 500, 0);
+    scene.add(hemiLight);
+
+    const spotLight = new THREE.SpotLight(0xffffff, 0.6);
+    spotLight.position.set(300, 600, 300);
+    spotLight.castShadow = true;
+    spotLight.shadow.mapSize.width = 2048;
+    spotLight.shadow.mapSize.height = 2048;
+    scene.add(spotLight);
+
+    // --- ROOM ---
+    const floorGeo = new THREE.PlaneGeometry(6000, 6000);
+    const floorMat = new THREE.MeshStandardMaterial({ color: 0xeeeeee, roughness: 0.8, metalness: 0.0 });
+    const floor = new THREE.Mesh(floorGeo, floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -150;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    const markerGeo = new THREE.RingGeometry(15, 18, 64);
+    const markerMat = new THREE.MeshBasicMaterial({ color: 0xe91e63, side: THREE.DoubleSide });
+    const marker = new THREE.Mesh(markerGeo, markerMat);
+    marker.rotation.x = -Math.PI / 2;
+    marker.position.set(0, -149, VIEW_DISTANCE);
+    scene.add(marker);
+
+    // --- STATE VARS ---
+    const keys = { w: false, a: false, s: false, d: false, Shift: false };
+    let isLocked = false;
+    let mode = 'loading'; 
+    let introStartTime = 0;
+    const INTRO_DURATION = 12.0;
+
+    // --- RECORDER LOGIC ---
+    let mediaRecorder;
+    let recordedChunks = [];
+    const recordBtn = document.getElementById('record-btn');
+    const recordText = document.getElementById('record-text');
+
+    recordBtn.addEventListener('click', toggleRecording);
+
+    function toggleRecording() {
+        if (recordBtn.classList.contains('recording')) {
+            // STOP RECORDING
+            mediaRecorder.stop();
+            recordBtn.classList.remove('recording');
+            recordText.innerText = "REC";
+        } else {
+            // START RECORDING
+            startRecording();
+            recordBtn.classList.add('recording');
+            recordText.innerText = "STOP";
+        }
+    }
+
+    function startRecording() {
+        const stream = renderer.domElement.captureStream(30); // 30 FPS
+        mediaRecorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+        
+        mediaRecorder.ondataavailable = (event) => {
+            if (event.data.size > 0) recordedChunks.push(event.data);
+        };
+
+        mediaRecorder.onstop = saveVideo;
+        mediaRecorder.start();
+        recordedChunks = [];
+    }
+
+    function saveVideo() {
+        const blob = new Blob(recordedChunks, { type: 'video/webm' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.style.display = 'none';
+        a.href = url;
+        a.download = 'michael_murphy_art.webm';
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+    }
+
+    // --- DRAG & DROP ---
+    const dropZone = document.getElementById('drop-zone');
+    const fileInput = document.getElementById('file-input');
+    const centerPanel = document.getElementById('center-panel');
+    const hudControls = document.getElementById('hud-controls');
+    const skipBtn = document.getElementById('skip-btn');
+    
+    window.addEventListener('dragover', e => e.preventDefault());
+    window.addEventListener('drop', e => e.preventDefault());
+    dropZone.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', (e) => handleFiles(e.target.files));
+    dropZone.addEventListener('drop', (e) => handleFiles(e.dataTransfer.files));
+
+    function handleFiles(files) {
+        if (files && files.length > 0) {
+            const file = files[0];
+            if (file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = (e) => loadTexture(e.target.result);
+                reader.readAsDataURL(file);
+            } else {
+                alert("Please drop an image file.");
+            }
+        }
+    }
+
+    function loadTexture(dataUrl) {
+        new THREE.TextureLoader().load(dataUrl, (texture) => {
+            texture.minFilter = THREE.LinearFilter;
+            texture.magFilter = THREE.LinearFilter;
+            texture.generateMipmaps = false; 
+
+            scene.children.forEach(c => { if(c.userData.isArt) scene.remove(c); });
+
+            buildAbstractMesh(texture);
+            startIntro();
+            animate();
+        });
+    }
+
+    // --- INTRO SEQUENCE ---
+    function startIntro() {
+        mode = 'intro';
+        introStartTime = performance.now() / 1000;
+        
+        centerPanel.style.transform = 'scale(0.9)';
+        centerPanel.style.opacity = '0';
+        setTimeout(() => centerPanel.style.display = 'none', 500);
+
+        skipBtn.style.display = 'block';
+    }
+
+    function endIntro() {
+        mode = 'interactive';
+        introStartTime = 0;
+        skipBtn.style.display = 'none';
+        
+        hudControls.style.display = 'block';
+        void hudControls.offsetWidth; 
+        hudControls.style.opacity = '1';
+
+        document.getElementById('click-prompt').style.display = 'block';
+        resetCamera();
+    }
+
+    skipBtn.addEventListener('click', endIntro);
+
+    function easeInOutCubic(x) { return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
+
+    function updateIntro() {
+        const now = performance.now() / 1000;
+        let t = (now - introStartTime) / INTRO_DURATION;
+
+        if (t >= 1.0) {
+            endIntro();
+            return;
+        }
+
+        const easedT = easeInOutCubic(t);
+
+        const startZ = -200; 
+        const midZ = -1000;
+        const endZ = VIEW_DISTANCE;
+        const spiralWidth = 800;
+
+        let cx, cy, cz;
+
+        if (t < 0.6) {
+            const p = t / 0.6; 
+            cz = THREE.MathUtils.lerp(startZ, midZ, easeInOutCubic(p));
+            cx = Math.sin(p * Math.PI * 2.5) * (spiralWidth * p);
+            cy = p * 100;
+        } else {
+            const p = (t - 0.6) / 0.4;
+            const p1EndZ = THREE.MathUtils.lerp(startZ, midZ, easeInOutCubic(1.0));
+            
+            cz = THREE.MathUtils.lerp(p1EndZ, endZ, easeInOutCubic(p));
+            cx = THREE.MathUtils.lerp(Math.sin(1.0 * Math.PI * 2.5) * spiralWidth, 0, easeInOutCubic(p));
+            cy = THREE.MathUtils.lerp(100, 0, easeInOutCubic(p));
+        }
+
+        const startRoll = Math.PI / 2.5; 
+        const currentRoll = startRoll * (1.0 - Math.pow(t, 4)); 
+
+        camera.position.set(cx, cy, cz);
+        camera.lookAt(0, 0, 0);
+        camera.rotation.z = currentRoll;
+    }
+
+    // --- MOUSE LOCK ---
+    const clickPrompt = document.getElementById('click-prompt');
+
+    document.addEventListener('click', (e) => {
+        // Prevent pointer lock if clicking Record Button
+        if (e.target.closest('#record-btn')) return;
+
+        if (mode === 'interactive') {
+            document.body.requestPointerLock();
+        }
+    });
+
+    document.addEventListener('pointerlockchange', () => {
+        if (document.pointerLockElement === document.body) {
+            isLocked = true;
+            clickPrompt.style.opacity = '0';
+            document.getElementById('crosshair').style.opacity = '0.5';
+        } else {
+            isLocked = false;
+            clickPrompt.style.opacity = '1';
+            clickPrompt.innerText = "CLICK TO RESUME";
+            document.getElementById('crosshair').style.opacity = '0';
+        }
+    });
+
+    document.addEventListener('mousemove', (event) => {
+        if (!isLocked) return;
+        camera.rotation.y -= event.movementX * 0.0015;
+        camera.rotation.x -= event.movementY * 0.0015;
+        camera.rotation.x = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, camera.rotation.x)); 
+        camera.rotation.z = 0;
+    });
+
+    // --- ABSTRACT MESH ---
+    function buildAbstractMesh(texture) {
+        const imgAspect = texture.image.width / texture.image.height;
+        const baseWidth = 200;
+        const baseHeight = baseWidth / imgAspect;
+        
+        const avgTileW = baseWidth / COLS;
+        const avgTileH = baseHeight / ROWS;
+
+        const positions = [], uvs = [], indices = [];
+        let indexOffset = 0;
+
+        for (let i = 0; i <= COLS; i++) {
+            for (let j = 0; j <= ROWS; j++) {
+                const jitterX = (Math.random() - 0.5) * avgTileW * 1.5;
+                const jitterY = (Math.random() - 0.5) * avgTileH * 1.5;
+                const xBaseCenter = ((i / COLS) * baseWidth - (baseWidth / 2)) + jitterX;
+                const yBaseCenter = (((ROWS - j) / ROWS) * baseHeight - (baseHeight / 2)) + jitterY;
+
+                const shardW = avgTileW * (0.3 + Math.random() * 2.7);
+                const shardH = avgTileH * (0.3 + Math.random() * 2.7);
+
+                const randomFactor = Math.random();
+                const zRandom = (randomFactor * SPREAD_DEPTH) - (SPREAD_DEPTH - (VIEW_DISTANCE * 0.3));
+
+                const distToCam = VIEW_DISTANCE - zRandom;
+                const scale = distToCam / VIEW_DISTANCE;
+
+                const xFinal = xBaseCenter * scale;
+                const yFinal = yBaseCenter * scale;
+                const cw = shardW * scale; 
+                const ch = shardH * scale; 
+
+                positions.push(
+                    xFinal - cw/2, yFinal - ch/2, zRandom, 
+                    xFinal + cw/2, yFinal - ch/2, zRandom, 
+                    xFinal - cw/2, yFinal + ch/2, zRandom, 
+                    xFinal + cw/2, yFinal + ch/2, zRandom  
+                );
+
+                const baseL = xBaseCenter - shardW / 2;
+                const baseR = xBaseCenter + shardW / 2;
+                const baseB = yBaseCenter - shardH / 2;
+                const baseT = yBaseCenter + shardH / 2;
+
+                const uMin = (baseL + baseWidth / 2) / baseWidth;
+                const uMax = (baseR + baseWidth / 2) / baseWidth;
+                const vMin = (baseB + baseHeight / 2) / baseHeight;
+                const vMax = (baseT + baseHeight / 2) / baseHeight;
+
+                uvs.push(uMin, vMin, uMax, vMin, uMin, vMax, uMax, vMax);
+                indices.push(indexOffset, indexOffset+1, indexOffset+2, indexOffset+1, indexOffset+3, indexOffset+2);
+                indexOffset += 4;
+            }
+        }
+
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+        geometry.setIndex(indices);
+
+        const material = new THREE.MeshBasicMaterial({ 
+            map: texture, side: THREE.DoubleSide, transparent: true, opacity: 0.95 
+        });
+        const mesh = new THREE.Mesh(geometry, material);
+        mesh.userData.isArt = true; mesh.castShadow = true; 
+        scene.add(mesh);
+    }
+
+    // --- CONTROL LOGIC ---
+    function resetCamera() {
+        camera.position.set(0, 0, VIEW_DISTANCE);
+        camera.rotation.set(0, 0, 0);
+    }
+
+    const magnetRadius = 40; 
+    const sweetSpotPos = new THREE.Vector3(0, 0, VIEW_DISTANCE);
+    const magnetMsg = document.getElementById('magnet-msg');
+
+    function updateInteractive() {
+        const dist = camera.position.distanceTo(sweetSpotPos);
+        const isUserMoving = keys.w || keys.a || keys.s || keys.d;
+
+        if (dist < magnetRadius && !isUserMoving) {
+            camera.position.lerp(sweetSpotPos, 0.05);
+            camera.rotation.x = THREE.MathUtils.lerp(camera.rotation.x, 0, 0.05);
+            camera.rotation.y = THREE.MathUtils.lerp(camera.rotation.y, 0, 0.05);
+            magnetMsg.style.opacity = '1';
+        } else {
+            magnetMsg.style.opacity = '0';
+        }
+
+        const walkSpeed = 3.0;        
+        const precisionSpeed = 0.2;   
+        const currentSpeed = keys.Shift ? precisionSpeed : walkSpeed;
+        
+        const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
+        forward.y = 0; forward.normalize();
+        const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+        right.y = 0; right.normalize();
+
+        if (keys.w) camera.position.addScaledVector(forward, currentSpeed);
+        if (keys.s) camera.position.addScaledVector(forward, -currentSpeed);
+        if (keys.d) camera.position.addScaledVector(right, currentSpeed);
+        if (keys.a) camera.position.addScaledVector(right, -currentSpeed);
+    }
+
+    function animate() {
+        requestAnimationFrame(animate);
+        
+        if (mode === 'intro') {
+            updateIntro();
+        } else if (mode === 'interactive' && isLocked) {
+            updateInteractive();
+        }
+        
+        renderer.render(scene, camera);
+    }
+
+    window.addEventListener('keydown', e => {
+        if(keys.hasOwnProperty(e.key)) keys[e.key] = true;
+        if(e.code === 'Space' && mode === 'interactive') resetCamera();
+    });
+    window.addEventListener('keyup', e => {
+        if(keys.hasOwnProperty(e.key)) keys[e.key] = false;
+    });
+    window.addEventListener('resize', () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+</script>
+</body>
+</html>
