@@ -2,11 +2,11 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Michael Murphy - Director's Cut with Recorder</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Michael Murphy - Studio Director</title>
     <style>
-        body { margin: 0; overflow: hidden; background-color: #f0f0f0; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; }
+        body { margin: 0; overflow: hidden; background-color: #f0f0f0; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; }
         
-        /* UI OVERLAYS */
         #ui-layer {
             position: absolute; top: 0; left: 0; width: 100%; height: 100%;
             pointer-events: none;
@@ -17,82 +17,51 @@
 
         #center-panel {
             background: rgba(255, 255, 255, 0.95);
-            padding: 40px; border-radius: 8px; 
+            padding: 40px; border-radius: 12px; 
             text-align: center; color: #333;
-            box-shadow: 0 20px 50px rgba(0,0,0,0.15);
+            box-shadow: 0 20px 60px rgba(0,0,0,0.2);
             pointer-events: auto;
             border: 1px solid #ddd;
             max-width: 400px;
             transition: opacity 0.5s, transform 0.5s;
         }
 
-        /* RECORD BUTTON */
-        #record-btn {
-            position: absolute; top: 20px; right: 20px;
-            background: rgba(255, 0, 0, 0.8);
-            color: white; padding: 10px 20px; border-radius: 30px;
-            font-weight: bold; font-size: 13px; cursor: pointer;
-            pointer-events: auto; border: 2px solid white;
-            box-shadow: 0 4px 10px rgba(0,0,0,0.3);
-            display: flex; align-items: center; gap: 10px;
-            transition: transform 0.1s, background 0.3s;
-            z-index: 100;
-        }
-        #record-btn:hover { background: red; transform: scale(1.05); }
-        #record-btn.recording { background: white; color: red; border-color: red; animation: pulse-border 1s infinite; }
-        
-        @keyframes pulse-border { 0% { box-shadow: 0 0 0 0 rgba(255, 0, 0, 0.7); } 70% { box-shadow: 0 0 0 10px rgba(255, 0, 0, 0); } 100% { box-shadow: 0 0 0 0 rgba(255, 0, 0, 0); } }
+        .effect-selector { margin: 20px 0; text-align: left; }
+        .effect-selector label { font-size: 12px; font-weight: bold; color: #888; text-transform: uppercase; letter-spacing: 1px; display: block; margin-bottom: 8px; }
+        select { width: 100%; padding: 12px; border-radius: 6px; border: 1px solid #ccc; font-size: 14px; background: #fff; cursor: pointer; outline: none; transition: border 0.3s; }
+        select:hover { border-color: #e91e63; }
 
-        /* HUD CONTROLS */
-        #hud-controls {
-            position: absolute; top: 70px; right: 20px;
-            background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(5px);
-            padding: 15px; border-radius: 8px;
-            color: rgba(255,255,255,0.8); text-align: left;
-            font-size: 12px; display: none; pointer-events: none;
-            opacity: 0; transition: opacity 1s;
-        }
+        .btn-bar { position: absolute; top: 20px; right: 20px; display: flex; gap: 10px; z-index: 100; }
+        .ui-btn { background: rgba(0, 0, 0, 0.6); color: white; padding: 10px 20px; border-radius: 30px; font-weight: bold; font-size: 13px; cursor: pointer; pointer-events: auto; border: 1px solid rgba(255,255,255,0.3); backdrop-filter: blur(5px); display: flex; align-items: center; gap: 8px; transition: transform 0.1s, background 0.3s; }
+        .ui-btn:hover { background: rgba(0, 0, 0, 0.8); transform: scale(1.05); }
+        .ui-btn:active { transform: scale(0.95); }
 
+        #record-btn:hover { background: #e91e63; border-color: #e91e63; }
+        #record-btn.recording { background: white; color: #e91e63; border-color: #e91e63; animation: pulse-border 1s infinite; }
+        #reset-btn { display: none; } 
+        #reset-btn:hover { background: #00bcd4; border-color: #00bcd4; }
+
+        @keyframes pulse-border { 0% { box-shadow: 0 0 0 0 rgba(233, 30, 99, 0.7); } 70% { box-shadow: 0 0 0 10px rgba(233, 30, 99, 0); } 100% { box-shadow: 0 0 0 0 rgba(233, 30, 99, 0); } }
+
+        #hud-controls { position: absolute; top: 80px; right: 20px; background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(5px); padding: 15px; border-radius: 8px; color: rgba(255,255,255,0.8); text-align: left; font-size: 12px; display: none; pointer-events: none; opacity: 0; transition: opacity 1s; }
         .hud-key { display: inline-block; background: rgba(255,255,255,0.2); padding: 1px 5px; border-radius: 3px; border: 1px solid rgba(255,255,255,0.3); color: #fff; font-weight: bold;}
 
-        h1 { margin: 0 0 20px 0; font-size: 24px; text-transform: uppercase; letter-spacing: 4px; color: #111; font-weight: 300; border-bottom: 2px solid #000; padding-bottom: 15px; display: inline-block;}
-        p { font-size: 13px; color: #666; margin: 8px 0; line-height: 1.6; }
-
-        /* Drop Zone */
-        #drop-zone {
-            margin-top: 20px; border: 2px dashed #999; padding: 30px;
-            border-radius: 6px; background: #f9f9f9; cursor: pointer; transition: all 0.2s;
-        }
-        #drop-zone:hover { border-color: #e91e63; background: #fff0f5; }
-        #drop-zone p { font-size: 16px; color: #333; font-weight: bold; }
-
-        #crosshair {
-            position: absolute; top: 50%; left: 50%; width: 4px; height: 4px;
-            background: #333; border-radius: 50%;
-            transform: translate(-50%, -50%);
-            pointer-events: none; z-index: 5; opacity: 0; transition: opacity 1s;
-        }
-
-        #click-prompt {
-            position: absolute; bottom: 30px; width: 100%; text-align: center;
-            font-size: 14px; color: #e91e63; font-weight: bold; letter-spacing: 1px;
-            text-transform: uppercase; display: none; pointer-events: none;
-            text-shadow: 0 2px 4px rgba(255,255,255,0.8);
-        }
-
-        #magnet-msg {
-            position: absolute; bottom: 60px; width: 100%; text-align: center;
-            font-size: 14px; color: #e91e63; font-weight: bold; letter-spacing: 2px;
-            opacity: 0; transition: opacity 0.5s; pointer-events: none;
-        }
+        h1 { margin: 0 0 10px 0; font-size: 24px; text-transform: uppercase; letter-spacing: 4px; color: #111; font-weight: 300; border-bottom: 2px solid #000; padding-bottom: 15px; display: inline-block;}
         
-        #skip-btn {
-            position: absolute; bottom: 20px; right: 20px; pointer-events: auto;
-            background: rgba(0,0,0,0.1); padding: 10px 20px; border-radius: 20px;
-            color: #333; font-size: 12px; cursor: pointer; display: none; z-index: 20;
-            transition: background 0.3s;
-        }
+        #drop-zone { border: 2px dashed #999; padding: 30px; border-radius: 6px; background: #f9f9f9; cursor: pointer; transition: all 0.2s; }
+        #drop-zone:hover { border-color: #e91e63; background: #fff0f5; }
+        #drop-zone p { font-size: 16px; color: #333; font-weight: bold; margin:0;}
+
+        #crosshair { position: absolute; top: 50%; left: 50%; width: 4px; height: 4px; background: #333; border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; z-index: 5; opacity: 0; transition: opacity 1s; }
+        #click-prompt { position: absolute; bottom: 30px; width: 100%; text-align: center; font-size: 14px; color: #e91e63; font-weight: bold; letter-spacing: 1px; text-transform: uppercase; display: none; pointer-events: none; text-shadow: 0 2px 4px rgba(255,255,255,0.8); }
+        #magnet-msg { position: absolute; bottom: 60px; width: 100%; text-align: center; font-size: 14px; color: #e91e63; font-weight: bold; letter-spacing: 2px; opacity: 0; transition: opacity 0.5s; pointer-events: none; }
+        
+        #skip-btn { position: absolute; bottom: 20px; right: 20px; pointer-events: auto; background: rgba(0,0,0,0.1); padding: 10px 20px; border-radius: 20px; color: #333; font-size: 12px; cursor: pointer; display: none; z-index: 20; transition: background 0.3s; }
         #skip-btn:hover { background: rgba(233, 30, 99, 0.2); color: #e91e63; }
+
+        #joystick-zone { position: absolute; bottom: 40px; left: 40px; width: 120px; height: 120px; background: rgba(255, 255, 255, 0.1); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 50%; display: none; pointer-events: auto; touch-action: none; z-index: 100; }
+        #joystick-knob { position: absolute; top: 50%; left: 50%; width: 50px; height: 50px; background: rgba(255, 255, 255, 0.5); border-radius: 50%; transform: translate(-50%, -50%); pointer-events: none; }
+        #look-zone-hint { position: absolute; bottom: 40px; right: 40px; width: 120px; height: 120px; display: none; justify-content: center; align-items: center; color: rgba(255,255,255,0.3); border: 2px dashed rgba(255,255,255,0.1); border-radius: 50%; font-size: 10px; text-transform: uppercase; pointer-events: none; }
     </style>
 </head>
 <body>
@@ -102,26 +71,36 @@
 <div id="click-prompt">Click to Capture Mouse</div>
 <div id="skip-btn">SKIP CINEMATIC</div>
 
-<div id="record-btn">
-    <div style="width:10px; height:10px; background:currentColor; border-radius:50%;"></div>
-    <span id="record-text">REC</span>
+<div class="btn-bar">
+    <div id="reset-btn" class="ui-btn"><span style="font-size:16px;">⟲</span> RESET VIEW</div>
+    <div id="record-btn" class="ui-btn"><div style="width:10px; height:10px; background:currentColor; border-radius:50%;"></div><span id="record-text">REC</span></div>
 </div>
 
 <div id="hud-controls">
     <div style="margin-bottom:5px; font-weight:bold; color:#00ffcc; text-transform:uppercase;">Studio Controls</div>
     <div>Move: <span class="hud-key">W</span> <span class="hud-key">A</span> <span class="hud-key">S</span> <span class="hud-key">D</span></div>
     <div style="margin-top:4px;">Reset: <span class="hud-key">SPACE</span></div>
-    <div style="margin-top:4px;">Precision: Hold <span class="hud-key">SHIFT</span></div>
 </div>
+
+<div id="joystick-zone"><div id="joystick-knob"></div></div>
+<div id="look-zone-hint">Drag to Look</div>
 
 <div id="ui-layer">
     <div id="center-panel">
-        <h1>Director's Cut</h1>
+        <h1>Studio Director</h1>
+        <div class="effect-selector">
+            <label>Select Intro Style:</label>
+            <select id="effect-select">
+                <option value="vortex">🌀 The Vortex (Chaos to Order)</option>
+                <option value="orbital">🪂 The Orbital Drop (Sky View)</option>
+                <option value="swoop">🏎️ The Lateral Swoop (Drone)</option>
+            </select>
+        </div>
         <div id="drop-zone">
             <p>DRAG IMAGE HERE</p>
             <span style="font-size:12px; color:#999;">(or click to browse)</span>
         </div>
-        <p style="margin-top:20px; font-style:italic;">Tip: Click REC before dragging to film the intro.</p>
+        <p style="margin-top:15px; font-style:italic; font-size:12px; opacity:0.7;">Tip: Start REC before dragging.</p>
     </div>
 </div>
 
@@ -131,7 +110,7 @@
     import * as THREE from 'https://unpkg.com/three@0.126.1/build/three.module.js';
 
     // --- CONFIGURATION ---
-    const COLS = 120; 
+    const COLS = 120; // High density
     const ROWS = 120;
     const VIEW_DISTANCE = 450; 
     const SPREAD_DEPTH = 1500; 
@@ -159,7 +138,7 @@
     const spotLight = new THREE.SpotLight(0xffffff, 0.6);
     spotLight.position.set(300, 600, 300);
     spotLight.castShadow = true;
-    spotLight.shadow.mapSize.width = 2048;
+    spotLight.shadow.mapSize.width = 2048; 
     spotLight.shadow.mapSize.height = 2048;
     scene.add(spotLight);
 
@@ -185,23 +164,32 @@
     let mode = 'loading'; 
     let introStartTime = 0;
     const INTRO_DURATION = 12.0;
+    const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
+    let selectedEffect = 'vortex'; 
 
-    // --- RECORDER LOGIC ---
+    // --- CONTROLS ---
+    const joystick = { x: 0, y: 0, active: false, originX: 0, originY: 0 };
+    const touchLook = { x: 0, y: 0, active: false, lastX: 0, lastY: 0 };
+    const recordBtn = document.getElementById('record-btn');
+    const resetBtn = document.getElementById('reset-btn');
+    const recordText = document.getElementById('record-text');
+    const effectSelect = document.getElementById('effect-select');
+
+    effectSelect.addEventListener('change', (e) => selectedEffect = e.target.value);
+    resetBtn.addEventListener('click', (e) => { e.stopPropagation(); resetCamera(); });
+
+    // Recording Logic
     let mediaRecorder;
     let recordedChunks = [];
-    const recordBtn = document.getElementById('record-btn');
-    const recordText = document.getElementById('record-text');
-
     recordBtn.addEventListener('click', toggleRecording);
 
-    function toggleRecording() {
+    function toggleRecording(e) {
+        e.stopPropagation();
         if (recordBtn.classList.contains('recording')) {
-            // STOP RECORDING
-            mediaRecorder.stop();
+            if(mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
             recordBtn.classList.remove('recording');
             recordText.innerText = "REC";
         } else {
-            // START RECORDING
             startRecording();
             recordBtn.classList.add('recording');
             recordText.innerText = "STOP";
@@ -209,16 +197,16 @@
     }
 
     function startRecording() {
-        const stream = renderer.domElement.captureStream(30); // 30 FPS
-        mediaRecorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
-        
-        mediaRecorder.ondataavailable = (event) => {
-            if (event.data.size > 0) recordedChunks.push(event.data);
-        };
-
-        mediaRecorder.onstop = saveVideo;
-        mediaRecorder.start();
-        recordedChunks = [];
+        try {
+            const stream = renderer.domElement.captureStream(30); 
+            mediaRecorder = new MediaRecorder(stream, { mimeType: 'video/webm' });
+            mediaRecorder.ondataavailable = (event) => { if (event.data.size > 0) recordedChunks.push(event.data); };
+            mediaRecorder.onstop = saveVideo;
+            mediaRecorder.start();
+            recordedChunks = [];
+        } catch(e) {
+            alert("Recording failed.");
+        }
     }
 
     function saveVideo() {
@@ -253,9 +241,7 @@
                 const reader = new FileReader();
                 reader.onload = (e) => loadTexture(e.target.result);
                 reader.readAsDataURL(file);
-            } else {
-                alert("Please drop an image file.");
-            }
+            } else { alert("Please drop an image file."); }
         }
     }
 
@@ -264,37 +250,39 @@
             texture.minFilter = THREE.LinearFilter;
             texture.magFilter = THREE.LinearFilter;
             texture.generateMipmaps = false; 
-
             scene.children.forEach(c => { if(c.userData.isArt) scene.remove(c); });
-
             buildAbstractMesh(texture);
             startIntro();
             animate();
         });
     }
 
-    // --- INTRO SEQUENCE ---
     function startIntro() {
         mode = 'intro';
         introStartTime = performance.now() / 1000;
-        
         centerPanel.style.transform = 'scale(0.9)';
         centerPanel.style.opacity = '0';
         setTimeout(() => centerPanel.style.display = 'none', 500);
-
         skipBtn.style.display = 'block';
+        resetBtn.style.display = 'none';
     }
 
     function endIntro() {
         mode = 'interactive';
         introStartTime = 0;
         skipBtn.style.display = 'none';
+        resetBtn.style.display = 'flex';
         
-        hudControls.style.display = 'block';
-        void hudControls.offsetWidth; 
-        hudControls.style.opacity = '1';
-
-        document.getElementById('click-prompt').style.display = 'block';
+        if (!isMobile) {
+            hudControls.style.display = 'block';
+            void hudControls.offsetWidth; 
+            hudControls.style.opacity = '1';
+            document.getElementById('click-prompt').style.display = 'block';
+        } else {
+            document.getElementById('joystick-zone').style.display = 'block';
+            document.getElementById('look-zone-hint').style.display = 'flex';
+            setTimeout(() => document.getElementById('look-zone-hint').style.display = 'none', 4000);
+        }
         resetCamera();
     }
 
@@ -305,53 +293,64 @@
     function updateIntro() {
         const now = performance.now() / 1000;
         let t = (now - introStartTime) / INTRO_DURATION;
+        if (t >= 1.0) { endIntro(); return; }
 
-        if (t >= 1.0) {
-            endIntro();
-            return;
-        }
+        const p = easeInOutCubic(t);
+        if (selectedEffect === 'vortex') updateVortex(t, p);
+        else if (selectedEffect === 'orbital') updateOrbital(t, p);
+        else if (selectedEffect === 'swoop') updateSwoop(t, p);
+    }
 
-        const easedT = easeInOutCubic(t);
-
-        const startZ = -200; 
-        const midZ = -1000;
-        const endZ = VIEW_DISTANCE;
+    function updateVortex(t, p) {
+        const startZ = -200; const midZ = -1000; const endZ = VIEW_DISTANCE;
         const spiralWidth = 800;
-
         let cx, cy, cz;
-
         if (t < 0.6) {
-            const p = t / 0.6; 
-            cz = THREE.MathUtils.lerp(startZ, midZ, easeInOutCubic(p));
-            cx = Math.sin(p * Math.PI * 2.5) * (spiralWidth * p);
-            cy = p * 100;
+            const p1 = t / 0.6; const ep1 = easeInOutCubic(p1);
+            cz = THREE.MathUtils.lerp(startZ, midZ, ep1);
+            cx = Math.sin(p1 * Math.PI * 2.5) * (spiralWidth * p1);
+            cy = p1 * 100;
         } else {
-            const p = (t - 0.6) / 0.4;
-            const p1EndZ = THREE.MathUtils.lerp(startZ, midZ, easeInOutCubic(1.0));
-            
-            cz = THREE.MathUtils.lerp(p1EndZ, endZ, easeInOutCubic(p));
-            cx = THREE.MathUtils.lerp(Math.sin(1.0 * Math.PI * 2.5) * spiralWidth, 0, easeInOutCubic(p));
-            cy = THREE.MathUtils.lerp(100, 0, easeInOutCubic(p));
+            const p2 = (t - 0.6) / 0.4; const ep2 = easeInOutCubic(p2);
+            cz = THREE.MathUtils.lerp(midZ, endZ, ep2);
+            cx = THREE.MathUtils.lerp(Math.sin(1.0 * Math.PI * 2.5) * spiralWidth, 0, ep2);
+            cy = THREE.MathUtils.lerp(100, 0, ep2);
         }
-
-        const startRoll = Math.PI / 2.5; 
-        const currentRoll = startRoll * (1.0 - Math.pow(t, 4)); 
-
+        const startRoll = Math.PI / 2.5; const currentRoll = startRoll * (1.0 - Math.pow(t, 4)); 
         camera.position.set(cx, cy, cz);
         camera.lookAt(0, 0, 0);
         camera.rotation.z = currentRoll;
     }
 
-    // --- MOUSE LOCK ---
+    function updateOrbital(t, p) {
+        const startY = 1500; const radius = 800;
+        const angle = p * Math.PI * 4; 
+        const curRadius = THREE.MathUtils.lerp(radius, 0, p);
+        const cx = Math.cos(angle) * curRadius;
+        const cy = THREE.MathUtils.lerp(startY, 0, p);
+        const cz = Math.sin(angle) * curRadius + THREE.MathUtils.lerp(0, VIEW_DISTANCE, p);
+        camera.position.set(cx, cy, cz);
+        if (p < 0.8) camera.lookAt(0, -500, 0); 
+        else camera.lookAt(0, THREE.MathUtils.lerp(-500, 0, (p - 0.8) / 0.2), 0);
+        camera.rotation.z = 0; 
+    }
+
+    function updateSwoop(t, p) {
+        const startX = 1500; const startZ = 200;
+        const cx = THREE.MathUtils.lerp(startX, 0, p);
+        const cz = THREE.MathUtils.lerp(startZ, VIEW_DISTANCE, p);
+        const cy = Math.sin(p * Math.PI) * 200;
+        camera.position.set(cx, cy, cz);
+        camera.lookAt(0, 0, 0);
+        camera.rotation.z = Math.sin(p * Math.PI) * 0.5;
+    }
+
+    // --- MOUSE & TOUCH ---
     const clickPrompt = document.getElementById('click-prompt');
 
     document.addEventListener('click', (e) => {
-        // Prevent pointer lock if clicking Record Button
-        if (e.target.closest('#record-btn')) return;
-
-        if (mode === 'interactive') {
-            document.body.requestPointerLock();
-        }
+        if (e.target.closest('.ui-btn') || e.target.closest('#joystick-zone') || e.target.closest('.effect-selector') || e.target.closest('#center-panel')) return;
+        if (mode === 'interactive' && !isMobile) document.body.requestPointerLock();
     });
 
     document.addEventListener('pointerlockchange', () => {
@@ -375,89 +374,142 @@
         camera.rotation.z = 0;
     });
 
-    // --- ABSTRACT MESH ---
+    if (isMobile) {
+        const joyZone = document.getElementById('joystick-zone');
+        const joyKnob = document.getElementById('joystick-knob');
+        const JOY_MAX_RADIUS = 35;
+
+        joyZone.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            const touch = e.changedTouches[0];
+            joystick.active = true; joystick.id = touch.identifier;
+            joystick.originX = touch.clientX; joystick.originY = touch.clientY;
+            joyKnob.style.transition = 'none';
+        }, {passive: false});
+
+        joyZone.addEventListener('touchmove', (e) => {
+            e.preventDefault();
+            if (!joystick.active) return;
+            for (let i=0; i < e.changedTouches.length; i++) {
+                if (e.changedTouches[i].identifier === joystick.id) {
+                    const touch = e.changedTouches[i];
+                    let dx = touch.clientX - joystick.originX;
+                    let dy = touch.clientY - joystick.originY;
+                    const dist = Math.sqrt(dx*dx + dy*dy);
+                    if (dist > JOY_MAX_RADIUS) { dx = (dx / dist) * JOY_MAX_RADIUS; dy = (dy / dist) * JOY_MAX_RADIUS; }
+                    joystick.x = dx / JOY_MAX_RADIUS; joystick.y = dy / JOY_MAX_RADIUS;
+                    joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+                }
+            }
+        }, {passive: false});
+
+        const endJoystick = (e) => {
+            e.preventDefault();
+            joystick.active = false; joystick.x = 0; joystick.y = 0;
+            joyKnob.style.transition = 'transform 0.1s';
+            joyKnob.style.transform = `translate(-50%, -50%)`;
+        };
+        joyZone.addEventListener('touchend', endJoystick);
+        joyZone.addEventListener('touchcancel', endJoystick);
+
+        document.addEventListener('touchstart', (e) => {
+            if (e.target.closest('#joystick-zone') || e.target.closest('.ui-btn') || e.target.closest('#center-panel')) return;
+            for (let i=0; i < e.changedTouches.length; i++) {
+                const t = e.changedTouches[i];
+                if (t.clientX > window.innerWidth / 2) {
+                    touchLook.active = true; touchLook.id = t.identifier;
+                    touchLook.lastX = t.clientX; touchLook.lastY = t.clientY;
+                }
+            }
+        });
+
+        document.addEventListener('touchmove', (e) => {
+            if (!touchLook.active) return;
+            for (let i=0; i < e.changedTouches.length; i++) {
+                if (e.changedTouches[i].identifier === touchLook.id) {
+                    const t = e.changedTouches[i];
+                    const dx = t.clientX - touchLook.lastX;
+                    const dy = t.clientY - touchLook.lastY;
+                    camera.rotation.y -= dx * 0.005;
+                    camera.rotation.x -= dy * 0.005;
+                    camera.rotation.x = Math.max(-Math.PI / 2, Math.min(Math.PI / 2, camera.rotation.x)); 
+                    touchLook.lastX = t.clientX; touchLook.lastY = t.clientY;
+                }
+            }
+        });
+
+        const endLook = (e) => { for (let i=0; i < e.changedTouches.length; i++) { if (e.changedTouches[i].identifier === touchLook.id) touchLook.active = false; }};
+        document.addEventListener('touchend', endLook);
+    }
+
+    // --- FINE TUNED MESH (No Gaps) ---
     function buildAbstractMesh(texture) {
         const imgAspect = texture.image.width / texture.image.height;
         const baseWidth = 200;
         const baseHeight = baseWidth / imgAspect;
-        
         const avgTileW = baseWidth / COLS;
         const avgTileH = baseHeight / ROWS;
-
         const positions = [], uvs = [], indices = [];
         let indexOffset = 0;
 
         for (let i = 0; i <= COLS; i++) {
             for (let j = 0; j <= ROWS; j++) {
-                const jitterX = (Math.random() - 0.5) * avgTileW * 1.5;
-                const jitterY = (Math.random() - 0.5) * avgTileH * 1.5;
+                // REDUCED JITTER to prevent gaps
+                const jitterX = (Math.random() - 0.5) * avgTileW * 0.6; 
+                const jitterY = (Math.random() - 0.5) * avgTileH * 0.6;
                 const xBaseCenter = ((i / COLS) * baseWidth - (baseWidth / 2)) + jitterX;
                 const yBaseCenter = (((ROWS - j) / ROWS) * baseHeight - (baseHeight / 2)) + jitterY;
 
-                const shardW = avgTileW * (0.3 + Math.random() * 2.7);
-                const shardH = avgTileH * (0.3 + Math.random() * 2.7);
+                // INCREASED MIN SIZE (from 0.3 to 1.1) to ensure overlap
+                const shardW = avgTileW * (1.1 + Math.random() * 2.0);
+                const shardH = avgTileH * (1.1 + Math.random() * 2.0);
 
                 const randomFactor = Math.random();
                 const zRandom = (randomFactor * SPREAD_DEPTH) - (SPREAD_DEPTH - (VIEW_DISTANCE * 0.3));
 
                 const distToCam = VIEW_DISTANCE - zRandom;
                 const scale = distToCam / VIEW_DISTANCE;
-
                 const xFinal = xBaseCenter * scale;
                 const yFinal = yBaseCenter * scale;
-                const cw = shardW * scale; 
-                const ch = shardH * scale; 
-
+                const cw = shardW * scale; const ch = shardH * scale; 
                 positions.push(
                     xFinal - cw/2, yFinal - ch/2, zRandom, 
                     xFinal + cw/2, yFinal - ch/2, zRandom, 
                     xFinal - cw/2, yFinal + ch/2, zRandom, 
                     xFinal + cw/2, yFinal + ch/2, zRandom  
                 );
-
-                const baseL = xBaseCenter - shardW / 2;
-                const baseR = xBaseCenter + shardW / 2;
-                const baseB = yBaseCenter - shardH / 2;
-                const baseT = yBaseCenter + shardH / 2;
-
-                const uMin = (baseL + baseWidth / 2) / baseWidth;
-                const uMax = (baseR + baseWidth / 2) / baseWidth;
-                const vMin = (baseB + baseHeight / 2) / baseHeight;
-                const vMax = (baseT + baseHeight / 2) / baseHeight;
-
+                const uMin = (xBaseCenter - shardW/2 + baseWidth/2) / baseWidth;
+                const uMax = (xBaseCenter + shardW/2 + baseWidth/2) / baseWidth;
+                const vMin = (yBaseCenter - shardH/2 + baseHeight/2) / baseHeight;
+                const vMax = (yBaseCenter + shardH/2 + baseHeight/2) / baseHeight;
                 uvs.push(uMin, vMin, uMax, vMin, uMin, vMax, uMax, vMax);
                 indices.push(indexOffset, indexOffset+1, indexOffset+2, indexOffset+1, indexOffset+3, indexOffset+2);
                 indexOffset += 4;
             }
         }
-
         const geometry = new THREE.BufferGeometry();
         geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
         geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
         geometry.setIndex(indices);
-
-        const material = new THREE.MeshBasicMaterial({ 
-            map: texture, side: THREE.DoubleSide, transparent: true, opacity: 0.95 
-        });
+        // FULL OPACITY for clarity
+        const material = new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide, transparent: true, opacity: 1.0 });
         const mesh = new THREE.Mesh(geometry, material);
         mesh.userData.isArt = true; mesh.castShadow = true; 
         scene.add(mesh);
     }
 
-    // --- CONTROL LOGIC ---
+    // --- GAME LOOP ---
     function resetCamera() {
         camera.position.set(0, 0, VIEW_DISTANCE);
         camera.rotation.set(0, 0, 0);
     }
-
     const magnetRadius = 40; 
     const sweetSpotPos = new THREE.Vector3(0, 0, VIEW_DISTANCE);
     const magnetMsg = document.getElementById('magnet-msg');
 
     function updateInteractive() {
         const dist = camera.position.distanceTo(sweetSpotPos);
-        const isUserMoving = keys.w || keys.a || keys.s || keys.d;
-
+        const isUserMoving = keys.w || keys.a || keys.s || keys.d || (Math.abs(joystick.x) > 0.1 || Math.abs(joystick.y) > 0.1);
         if (dist < magnetRadius && !isUserMoving) {
             camera.position.lerp(sweetSpotPos, 0.05);
             camera.rotation.x = THREE.MathUtils.lerp(camera.rotation.x, 0, 0.05);
@@ -466,11 +518,8 @@
         } else {
             magnetMsg.style.opacity = '0';
         }
-
-        const walkSpeed = 3.0;        
-        const precisionSpeed = 0.2;   
+        const walkSpeed = 3.0; const precisionSpeed = 0.2;   
         const currentSpeed = keys.Shift ? precisionSpeed : walkSpeed;
-        
         const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion);
         forward.y = 0; forward.normalize();
         const right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
@@ -480,33 +529,26 @@
         if (keys.s) camera.position.addScaledVector(forward, -currentSpeed);
         if (keys.d) camera.position.addScaledVector(right, currentSpeed);
         if (keys.a) camera.position.addScaledVector(right, -currentSpeed);
+        if (joystick.active || joystick.x !== 0) {
+            camera.position.addScaledVector(forward, -joystick.y * currentSpeed);
+            camera.position.addScaledVector(right, joystick.x * currentSpeed);
+        }
     }
 
     function animate() {
         requestAnimationFrame(animate);
-        
-        if (mode === 'intro') {
-            updateIntro();
-        } else if (mode === 'interactive' && isLocked) {
-            updateInteractive();
-        }
-        
+        if (mode === 'intro') { updateIntro(); } 
+        else if (mode === 'interactive') { if (isLocked || isMobile) updateInteractive(); }
         renderer.render(scene, camera);
     }
 
-    window.addEventListener('keydown', e => {
-        if(keys.hasOwnProperty(e.key)) keys[e.key] = true;
-        if(e.code === 'Space' && mode === 'interactive') resetCamera();
-    });
-    window.addEventListener('keyup', e => {
-        if(keys.hasOwnProperty(e.key)) keys[e.key] = false;
-    });
+    window.addEventListener('keydown', e => { if(keys.hasOwnProperty(e.key)) keys[e.key] = true; if(e.code === 'Space' && mode === 'interactive') resetCamera(); });
+    window.addEventListener('keyup', e => { if(keys.hasOwnProperty(e.key)) keys[e.key] = false; });
     window.addEventListener('resize', () => {
         camera.aspect = window.innerWidth / window.innerHeight;
         camera.updateProjectionMatrix();
         renderer.setSize(window.innerWidth, window.innerHeight);
     });
-
 </script>
 </body>
 </html>
